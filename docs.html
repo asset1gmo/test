@@ -1,0 +1,2244 @@
+<h1 id="getting-started">Getting Started</h1>
+
+<p>
+    Our restful APIs are designed to be simple and easy to use. You can use our
+    APIs to access our data and services. We provide APIs for multiple services
+    that you can integrate into your applications.
+</p>
+
+<h3>You can access our APIs using our base URL:</h3>
+
+<pre><code>https://api.appconnector.pro</code></pre>
+
+<h2 id="getting-started-authentication">Authentication</h2>
+
+<p>
+    To access our APIs, you need to authenticate your requests. We use API keys
+    to authenticate requests. You can get your API key from
+    <a href="https://enrich.growthtoolkit.io/api-keys/" target="_blank">this</a>
+    page. Every API call needs your unique API Key - think of it like a password
+    that proves it's you making the request.
+    <strong>Keep it safe and don't share it publicly</strong>. Once you have the
+    API key, you can use it to authenticate your requests by including it in the
+    request headers or as a query parameter.
+</p>
+
+<h3>API key in Request Headers:</h3>
+
+<pre><code class="language-json">{
+    "x-api-key": "YOUR_API_KEY",
+    "Content-Type": "application/json"
+}</code></pre>
+
+<h3>API key in Query Parameter:</h3>
+
+<pre><code>https://api.appconnector.pro/{path}/?api_key=YOUR_API_KEY</code></pre>
+
+<h2 id="getting-started-api-response-format">API Response Format</h2>
+
+<p>
+    Our APIs return responses in JSON format. The response will contain the data
+    you requested along with the status code and pagination information (if
+    required).
+</p>
+
+<pre><code class="language-json">{
+    "success": true,
+    "status": 200,
+    "data": {},
+    "has_next": true,
+    "page": 1,
+    "page_size": 10,
+    "total_pages": 1,
+    "total_count": 1
+}</code></pre>
+
+<h2 id="getting-started-rate-limit">Rate Limit</h2>
+
+<p>
+    To ensure fair usage and keep the system responsive for everyone, our
+    platform limits how frequently different types of requests can be made.
+    These limits are grouped into <strong>four categories</strong>, each with
+    its own threshold. Each category is
+    <strong>rate-limited independently</strong>, so reaching the limit in one
+    won't affect the others.
+</p>
+
+<table>
+    <thead>
+        <tr>
+            <th>Category</th>
+            <th>What it Covers</th>
+            <th>Rate Limit</th>
+        </tr>
+    </thead>
+    <tbody>
+        <tr>
+            <td>Action</td>
+            <td>Performing operations that requires credit</td>
+            <td>2 requests / second</td>
+        </tr>
+        <tr>
+            <td>List</td>
+            <td>Fetching lists details</td>
+            <td>1 request / second</td>
+        </tr>
+        <tr>
+            <td>Export</td>
+            <td>Downloading content of lists like emails, prospects.</td>
+            <td>10 requests / 10 seconds</td>
+        </tr>
+        <tr>
+            <td>Misc</td>
+            <td>Other general-purpose endpoints.</td>
+            <td>1 request / 2 seconds</td>
+        </tr>
+    </tbody>
+</table>
+
+<p>
+    If you exceed a limit in any category, the server will return a
+    <code>too_many_requests</code> code in response body. When this happens,
+    simply wait for a short time before retrying.
+</p>
+
+<h3>Sample Response(Rate Limit):</h3>
+
+<pre><code class="language-json">{
+    "success": false,
+    "status": 429,
+    "code": "too_many_requests",
+    "data": null,
+    "error_data": {
+        "sec": 25
+    }
+}</code></pre>
+
+<h2 id="getting-started-asynchronous-api-responses">
+    Asynchronous API Responses
+</h2>
+
+<p>
+    When you verify an email or enrich a contact using
+    <a href="#action-apis">Action scoped APIs</a>, the system needs a moment to
+    process. The processing may take a considerable amount of time depending on
+    several factors to ensure the correctness of the results. In most of the
+    cases the processing time for such operations won't take more than 10 to 15
+    seconds. In such cases, instead of making you wait, backend gives you a
+    <strong>Task ID</strong> - a tracking ID for your request. You can use the
+    Task ID to poll for the results.
+
+    <strong>What to do:</strong>
+    1. Make your API call. You'll get back the result or a <code>task_id</code>.
+    2. In case of a <code>task_id</code>, wait for 3 seconds (suggested). 3.
+    Check if it's done using the
+    <a href="#misc-task-status">Task Status API</a>. 4. Repeat step 2-3 until
+    you get your result.
+</p>
+
+<h3>Sample JSON for format:</h3>
+
+<pre><code class="language-json">{
+    "success": true,
+    "status": 200,
+    "data": {
+        "task_id": "2d54c404-0e64-429d-bf36-046b327c8e44"
+    }
+}</code></pre>
+
+<p>
+    You can use <a href="#misc-task-status">this</a> API to poll for the status
+    of the task.
+</p>
+
+<h2 id="getting-started-error-&-codes">Error & Codes</h2>
+
+<p>
+    Our backend will always return a <strong>200</strong> response code even if
+    there is an error. If the response code is not <strong>200</strong>, then
+    there is an error from the server (which is rare). You can confirm if there
+    is an error by checking the <strong>success</strong> field in response JSON.
+    In case of any error, the response body includes a <code>code</code>, which
+    you can use to branch the error type programmatically.
+</p>
+
+<table>
+    <thead>
+        <tr>
+            <th>Code</th>
+            <th>Description</th>
+            <th>What to Do</th>
+        </tr>
+    </thead>
+    <tbody>
+        <tr>
+            <td><code>bad_request</code></td>
+            <td>
+                Bad request, probably due to invalid request body, parameters,
+                etc. Find more details in the response message
+            </td>
+            <td>Check your parameters and request format</td>
+        </tr>
+        <tr>
+            <td><code>unauthorized</code></td>
+            <td>Unauthorized, Invalid API key</td>
+            <td>Verify your API key is correct</td>
+        </tr>
+        <tr>
+            <td><code>resource_not_found</code></td>
+            <td>Resource not found</td>
+            <td>Check the URL or resource ID</td>
+        </tr>
+        <tr>
+            <td><code>recharge_wallet</code></td>
+            <td>Low wallet balance to auto-recharge credits</td>
+            <td>Add funds to your wallet to buy more credits</td>
+        </tr>
+        <tr>
+            <td><code>recharge_credit_immediately</code></td>
+            <td>Low credits</td>
+            <td>Top up your credits</td>
+        </tr>
+        <tr>
+            <td><code>plan_not_support_api_key</code></td>
+            <td>Current plan does not support API keys</td>
+            <td>Upgrade to a plan that supports API access</td>
+        </tr>
+        <tr>
+            <td><code>upgrade_required_for_credit_addon</code></td>
+            <td>Upgrade your plan to add credits in the feature bucket</td>
+            <td>Upgrade your plan to enable this feature</td>
+        </tr>
+        <tr>
+            <td><code>too_many_requests</code></td>
+            <td>Too many requests received</td>
+            <td>Wait a few seconds and retry</td>
+        </tr>
+        <tr>
+            <td><code>something_went_wrong</code></td>
+            <td>Internal server error</td>
+            <td>Try again later or contact support</td>
+        </tr>
+    </tbody>
+</table>
+
+<h1 id="action-apis">Action APIs</h1>
+
+<p>
+    We have following APIs available for you to use. Remember each API call
+    costs you a credit. You can always monitor your credit usage from
+    <a
+        href="https://enrich.growthtoolkit.io/credits-room/usage/"
+        target="_blank"
+        >this</a
+    >
+    page.
+</p>
+
+<table>
+    <thead>
+        <tr>
+            <th>I want to...</th>
+            <th>Use this API</th>
+            <th>Credits Used</th>
+        </tr>
+    </thead>
+    <tbody>
+        <tr>
+            <td>Check if an email is real and valid</td>
+            <td>Email Verifier</td>
+            <td>1</td>
+        </tr>
+        <tr>
+            <td>Find someone's work email</td>
+            <td>Email Finder</td>
+            <td>1</td>
+        </tr>
+        <tr>
+            <td>Get info from an email</td>
+            <td>Email Enrichment</td>
+            <td>1</td>
+        </tr>
+        <tr>
+            <td>Get info from a phone number</td>
+            <td>Phone Enrichment</td>
+            <td>1</td>
+        </tr>
+        <tr>
+            <td>Get info from a LinkedIn URL</td>
+            <td>LinkedIn Enrichment</td>
+            <td>1</td>
+        </tr>
+    </tbody>
+</table>
+
+<h2 id="action-apis-email-verifier">Email Verifier</h2>
+
+<p>
+    This API allows you to verify an email address. It checks the validity of
+    the email address, whether it is safe to send emails. It also provides
+    information about the MX server and the type of email account (e.g., Free
+    Account, Work Account).
+</p>
+
+<pre><code>GET /email-verifier/</code></pre>
+
+<table>
+    <tr>
+        <th>Rate Limit</th>
+        <td>2 req/ sec</td>
+    </tr>
+    <tr>
+        <th>Scope</th>
+        <td>Action</td>
+    </tr>
+    <tr>
+        <th>
+            <a href="#getting-started-asynchronous-api-responses">Is Async</a>
+        </th>
+        <td>Sometimes</td>
+    </tr>
+</table>
+
+<h3>Request Query Parameters:</h3>
+
+<table>
+    <thead>
+        <tr>
+            <th>Parameter</th>
+            <th>Type</th>
+            <th>Description</th>
+        </tr>
+    </thead>
+    <tbody>
+        <tr>
+            <td>email</td>
+            <td>string</td>
+            <td>The email address to verify.</td>
+        </tr>
+        <tr>
+            <td>list_id (optional)</td>
+            <td>integer</td>
+            <td>
+                The list id to verify email address. If not provided, default
+                list will be used by the backend.
+            </td>
+        </tr>
+    </tbody>
+</table>
+
+<p>
+    <strong>List id</strong> can be extracted from
+    <a href="#list-apis-email-verifier">lists</a> api.
+</p>
+
+<h3>Sample Request</h3>
+
+<pre><code class="language-bash">curl -X GET "https://api.appconnector.pro/email-verifier/?email=john%40email.com&amp;list_id=1" \
+    -H "x-api-key: YOUR_API_KEY"</code></pre>
+
+<h3>Sample Response(Free Email):</h3>
+
+<pre><code class="language-json">{
+    "success": true,
+    "status": 200,
+    "data": {
+        "id": 1,
+        "email": "john@email.com",
+        "is_valid": true,
+        "mx_domain": "alt4.gmail-smtp-in.l.google.com",
+        "created_at": "2025-07-28T14:41:37.072672+05:30",
+        "updated_at": "2025-09-08T16:30:15.235955+05:30"
+    }
+}</code></pre>
+
+<h3>Sample Response(Work Email):</h3>
+
+<pre><code class="language-json">{
+    "success": true,
+    "status": 200,
+    "data": {
+        "id": 1,
+        "email": "john@email.com",
+        "is_valid": true,
+        "mx_domain": "alt4.gmail-smtp-in.l.google.com",
+        "created_at": "2025-07-28T14:41:37.072672+05:30",
+        "updated_at": "2025-09-08T16:30:15.235955+05:30"
+    }
+}</code></pre>
+
+<h3>Sample Response(Invalid Email):</h3>
+
+<pre><code class="language-json">{
+    "success": true,
+    "status": 200,
+    "data": {
+        "id": 1,
+        "email": "john@email.com",
+        "is_valid": false,
+        "mx_domain": "alt4.gmail-smtp-in.l.google.com",
+        "created_at": "2025-07-28T14:41:37.072672+05:30",
+        "updated_at": "2025-09-08T16:30:15.235955+05:30"
+    }
+}</code></pre>
+
+<h2 id="action-apis-email-finder">Email Finder</h2>
+
+<p>
+    This API allows you to find the email address of a person based on their
+    first name, last name, and company domain. It returns the email address if
+    found, or an empty response if not found.
+</p>
+
+<pre><code>GET /email-finder/</code></pre>
+
+<table>
+    <tr>
+        <th>Rate Limit</th>
+        <td>2 req/ sec</td>
+    </tr>
+    <tr>
+        <th>Scope</th>
+        <td>Action</td>
+    </tr>
+    <tr>
+        <th>
+            <a href="#getting-started-asynchronous-api-responses">Is Async</a>
+        </th>
+        <td>Sometimes</td>
+    </tr>
+</table>
+
+<h3>Request Query Parameters:</h3>
+
+<table>
+    <thead>
+        <tr>
+            <th>Parameter</th>
+            <th>Type</th>
+            <th>Description</th>
+        </tr>
+    </thead>
+    <tbody>
+        <tr>
+            <td>first_name</td>
+            <td>string</td>
+            <td>The first name of the person.</td>
+        </tr>
+        <tr>
+            <td>last_name</td>
+            <td>string</td>
+            <td>The last name of the person.</td>
+        </tr>
+        <tr>
+            <td>domain</td>
+            <td>string</td>
+            <td>The domain of the company.</td>
+        </tr>
+        <tr>
+            <td>list_id (optional)</td>
+            <td>integer</td>
+            <td>
+                The list id to find email address. If not provided, default list
+                will be used by the backend.
+            </td>
+        </tr>
+    </tbody>
+</table>
+
+<p>
+    <strong>List id</strong> can be extracted from
+    <a href="#list-apis-email-verifier">lists</a> api.
+</p>
+
+<h3>Sample Request</h3>
+
+<pre><code class="language-bash">curl -X GET "https://api.appconnector.pro/email-finder/?first_name=john&amp;last_name=doe&amp;domain=sample-domain.com&amp;list_id=1" \
+    -H "x-api-key: YOUR_API_KEY"</code></pre>
+
+<h3>Sample Response(Email found):</h3>
+
+<pre><code class="language-json">{
+    "success": true,
+    "status": 200,
+    "data": {
+        "id": 2,
+        "email": "john@email.com"
+    }
+}</code></pre>
+
+<h3>Sample Response(Email not found):</h3>
+
+<pre><code class="language-json">{
+    "success": false,
+    "status": 404,
+    "code": "resource_not_found"
+}</code></pre>
+
+<h2 id="action-apis-email-enrichment">Email Enrichment</h2>
+
+<p>
+    This API allows you to enrich a prospect's data based on their email
+    address. It returns detailed information about the prospect, including their
+    name, job title, company, and social media profiles.
+</p>
+
+<pre><code>GET /enrichment/email/</code></pre>
+
+<table>
+    <tr>
+        <th>Rate Limit</th>
+        <td>2 req/ sec</td>
+    </tr>
+    <tr>
+        <th>Scope</th>
+        <td>Action</td>
+    </tr>
+    <tr>
+        <th>
+            <a href="#getting-started-asynchronous-api-responses">Is Async</a>
+        </th>
+        <td>Sometimes</td>
+    </tr>
+</table>
+
+<h3>Request Query Parameters:</h3>
+
+<table>
+    <thead>
+        <tr>
+            <th>Parameter</th>
+            <th>Type</th>
+            <th>Description</th>
+        </tr>
+    </thead>
+    <tbody>
+        <tr>
+            <td>email</td>
+            <td>string</td>
+            <td>The email address to enrich.</td>
+        </tr>
+        <tr>
+            <td>list_id (optional)</td>
+            <td>integer</td>
+            <td>
+                The list id to enrich email address. If not provided, default
+                list will be used by the backend.
+            </td>
+        </tr>
+    </tbody>
+</table>
+
+<p>
+    <strong>List id</strong> can be extracted from
+    <a href="#list-apis-email-verifier">lists</a> api.
+</p>
+
+<h3>Sample Request</h3>
+
+<pre><code class="language-bash">curl -X GET "https://api.appconnector.pro/enrichment/email/?email=sample%40sample.com&amp;list_id=1" \
+    -H "x-api-key: YOUR_API_KEY"</code></pre>
+
+<h3>Sample Response:</h3>
+
+<pre><code class="language-json">{
+    "success": true,
+    "status": 200,
+    "data": {
+        "id": 12345,
+        "being_unlocked": false,
+        "headline": "sample headline",
+        "personal_email": "sample@sample.com",
+        "work_email": "sample@sample.com",
+        "emails": [
+            {
+                "address": "sample@sample.com",
+                "type": "current_professional"
+            },
+            {
+                "address": "sample@sample.com",
+                "type": "personal"
+            }
+        ],
+        "phone_numbers": [
+            "+1234567890",
+            "+1234567890"
+        ],
+        "job_company_name": "sample",
+        "unlock_details": {
+            "id": 12345,
+            "emails_unlocked": true,
+            "phone_numbers_unlocked": true,
+            "emails": [
+                "userAddedEmails@email.com"
+            ],
+            "phone_numbers": [
+                "userAddedPhoneNumbers"
+            ]
+        },
+        "job_company": {
+            "id": 76132,
+            "unlocked": true,
+            "name": "sample",
+            "website": "sample.com",
+            "size": "501-1000",
+            "founded": 1990,
+            "industry": "oil &amp; energy",
+            "linkedin_url": "linkedin.com/company/sample",
+            "linkedin_id": 76132,
+            "facebook_url": "facebook.com/sample",
+            "twitter_url": "twitter.com/sample",
+            "location_name": "rome, lazio, italy",
+            "location_locality": "rome",
+            "location_metro": "sao luis",
+            "location_region": "lazio",
+            "location_latitude": 9.19,
+            "location_longitude": 7.23,
+            "location_street_address": "sample",
+            "location_address_line_2": "sample",
+            "location_postal_code": "123456",
+            "location_country": "italy",
+            "location_continent": "europe"
+        },
+        "full_name": "sample sample sample",
+        "first_name": "sample",
+        "middle_name": "sample",
+        "last_name": "sample",
+        "gender": "male",
+        "profile_pic_url": "linkedin.com/sample",
+        "birth_year": "1999",
+        "birth_month": "5",
+        "birth_day": "1",
+        "location": "sample location",
+        "linkedin_username": "sample",
+        "linkedin_id": 274987467,
+        "linkedin_connections": 15,
+        "facebook_username": "sample",
+        "facebook_id": "123456",
+        "twitter_username": "sample",
+        "github_username": "sample",
+        "industry": "oil &amp; energy",
+        "job_title": "consultor",
+        "job_title_role": "sample",
+        "job_company_location": "sample",
+        "job_company_website": "sample.com",
+        "job_title_sub_role": "sample",
+        "job_title_levels": "sample",
+        "job_last_updated": "2020-01-01",
+        "job_start_date": "2020-01-01",
+        "job_summary": "sample",
+        "location_name": "sao luis, maranhao, brazil",
+        "location_locality": "sao luis",
+        "location_metro": "sample",
+        "location_region": "maranhao",
+        "location_country": "brazil",
+        "location_continent": "south america",
+        "location_street_address": "sample",
+        "location_address_line_2": "sample",
+        "location_postal_code": "sample",
+        "location_latitude": -2.51,
+        "location_longitude": -44.26,
+        "location_last_updated": "2020-01-01",
+        "inferred_salary": "sample",
+        "inferred_years_experience": 1,
+        "summary": "sample",
+        "skills": [
+            "sample",
+            "sample",
+            "sample"
+        ],
+        "location_names": [
+            "sao luis, maranhao, brazil"
+        ],
+        "regions": [
+            "maranhao, brazil"
+        ],
+        "countries": [
+            "brazil"
+        ],
+        "interests": [
+            "sample",
+            "sample",
+            "sample"
+        ],
+        "languages": [
+            {
+                "name": "portuguese",
+                "proficiency": "native"
+            },
+            {
+                "name": "english",
+                "proficiency": "professional"
+            }
+        ],
+        "experiences": [
+            {
+                "job_title": "consultor",
+                "company_name": "liquigas"
+            }
+        ]
+    }
+}</code></pre>
+
+<h2 id="action-apis-phone-enrichment">Phone Enrichment</h2>
+
+<p>
+    This API allows you to enrich a prospect's data based on their phone number.
+    It returns detailed information about the prospect, including their name,
+    job title, company, and social media profiles.
+</p>
+
+<pre><code>GET /enrichment/phone/</code></pre>
+
+<table>
+    <tr>
+        <th>Rate Limit</th>
+        <td>2 req/ sec</td>
+    </tr>
+    <tr>
+        <th>Scope</th>
+        <td>Action</td>
+    </tr>
+    <tr>
+        <th>
+            <a href="#getting-started-asynchronous-api-responses">Is Async</a>
+        </th>
+        <td>Sometimes</td>
+    </tr>
+</table>
+
+<h3>Request Query Parameters:</h3>
+
+<table>
+    <thead>
+        <tr>
+            <th>Parameter</th>
+            <th>Type</th>
+            <th>Description</th>
+        </tr>
+    </thead>
+    <tbody>
+        <tr>
+            <td>phone_number</td>
+            <td>string</td>
+            <td>The phone number to enrich.</td>
+        </tr>
+        <tr>
+            <td>list_id (optional)</td>
+            <td>integer</td>
+            <td>
+                The list id to enrich email address. If not provided, default
+                list will be used by the backend.
+            </td>
+        </tr>
+    </tbody>
+</table>
+
+<p>
+    <strong>List id</strong> can be extracted from
+    <a href="#list-apis-email-verifier">lists</a> api.
+</p>
+
+<h3>Sample Request</h3>
+
+<pre><code class="language-bash">curl -X GET "https://api.appconnector.pro/enrichment/phone/?phone_number=%2B1234567890&amp;list_id=1" \
+    -H "x-api-key: YOUR_API_KEY"</code></pre>
+
+<h3>Sample Response:</h3>
+
+<pre><code class="language-json">{
+    "success": true,
+    "status": 200,
+    "data": {
+        "id": 12345,
+        "being_unlocked": false,
+        "headline": "sample headline",
+        "personal_email": "sample@sample.com",
+        "work_email": "sample@sample.com",
+        "emails": [
+            {
+                "address": "sample@sample.com",
+                "type": "current_professional"
+            },
+            {
+                "address": "sample@sample.com",
+                "type": "personal"
+            }
+        ],
+        "phone_numbers": [
+            "+1234567890",
+            "+1234567890"
+        ],
+        "job_company_name": "sample",
+        "unlock_details": {
+            "id": 12345,
+            "emails_unlocked": true,
+            "phone_numbers_unlocked": true,
+            "emails": [
+                "userAddedEmails@email.com"
+            ],
+            "phone_numbers": [
+                "userAddedPhoneNumbers"
+            ]
+        },
+        "job_company": {
+            "id": 76132,
+            "unlocked": true,
+            "name": "sample",
+            "website": "sample.com",
+            "size": "501-1000",
+            "founded": 1990,
+            "industry": "oil &amp; energy",
+            "linkedin_url": "linkedin.com/company/sample",
+            "linkedin_id": 76132,
+            "facebook_url": "facebook.com/sample",
+            "twitter_url": "twitter.com/sample",
+            "location_name": "rome, lazio, italy",
+            "location_locality": "rome",
+            "location_metro": "sao luis",
+            "location_region": "lazio",
+            "location_latitude": 9.19,
+            "location_longitude": 7.23,
+            "location_street_address": "sample",
+            "location_address_line_2": "sample",
+            "location_postal_code": "123456",
+            "location_country": "italy",
+            "location_continent": "europe"
+        },
+        "full_name": "sample sample sample",
+        "first_name": "sample",
+        "middle_name": "sample",
+        "last_name": "sample",
+        "gender": "male",
+        "profile_pic_url": "linkedin.com/sample",
+        "birth_year": "1999",
+        "birth_month": "5",
+        "birth_day": "1",
+        "location": "sample location",
+        "linkedin_username": "sample",
+        "linkedin_id": 274987467,
+        "linkedin_connections": 15,
+        "facebook_username": "sample",
+        "facebook_id": "123456",
+        "twitter_username": "sample",
+        "github_username": "sample",
+        "industry": "oil &amp; energy",
+        "job_title": "consultor",
+        "job_title_role": "sample",
+        "job_company_location": "sample",
+        "job_company_website": "sample.com",
+        "job_title_sub_role": "sample",
+        "job_title_levels": "sample",
+        "job_last_updated": "2020-01-01",
+        "job_start_date": "2020-01-01",
+        "job_summary": "sample",
+        "location_name": "sao luis, maranhao, brazil",
+        "location_locality": "sao luis",
+        "location_metro": "sample",
+        "location_region": "maranhao",
+        "location_country": "brazil",
+        "location_continent": "south america",
+        "location_street_address": "sample",
+        "location_address_line_2": "sample",
+        "location_postal_code": "sample",
+        "location_latitude": -2.51,
+        "location_longitude": -44.26,
+        "location_last_updated": "2020-01-01",
+        "inferred_salary": "sample",
+        "inferred_years_experience": 1,
+        "summary": "sample",
+        "skills": [
+            "sample",
+            "sample",
+            "sample"
+        ],
+        "location_names": [
+            "sao luis, maranhao, brazil"
+        ],
+        "regions": [
+            "maranhao, brazil"
+        ],
+        "countries": [
+            "brazil"
+        ],
+        "interests": [
+            "sample",
+            "sample",
+            "sample"
+        ],
+        "languages": [
+            {
+                "name": "portuguese",
+                "proficiency": "native"
+            },
+            {
+                "name": "english",
+                "proficiency": "professional"
+            }
+        ],
+        "experiences": [
+            {
+                "job_title": "consultor",
+                "company_name": "liquigas"
+            }
+        ]
+    }
+}</code></pre>
+
+<h2 id="action-apis-linkedin-enrichment">LinkedIn Enrichment</h2>
+
+<p>
+    This API allows you to enrich a prospect's data based on their LinkedIn
+    username. It returns detailed information about the prospect, including
+    their name, job title, company, and social media profiles. You can also
+    choose to unlock emails and phone numbers associated with the LinkedIn
+    profile.
+</p>
+
+<pre><code>POST /enrichment/linkedin/</code></pre>
+
+<table>
+    <tr>
+        <th>Rate Limit</th>
+        <td>2 req/ sec</td>
+    </tr>
+    <tr>
+        <th>Scope</th>
+        <td>Action</td>
+    </tr>
+    <tr>
+        <th>
+            <a href="#getting-started-asynchronous-api-responses">Is Async</a>
+        </th>
+        <td>Sometimes</td>
+    </tr>
+</table>
+
+<h3>Request Body:</h3>
+
+<table>
+    <thead>
+        <tr>
+            <th>Parameter</th>
+            <th>Type</th>
+            <th>Description</th>
+        </tr>
+    </thead>
+    <tbody>
+        <tr>
+            <td>url</td>
+            <td>string</td>
+            <td>The LinkedIn URL or Sales Navigator URL to enrich.</td>
+        </tr>
+        <tr>
+            <td>unlock_emails (optional)</td>
+            <td>integer</td>
+            <td>
+                Whether to unlock emails or not for the provided linkedin
+                username, send 1 for yes, 0 for no. Default is 0 (no)
+            </td>
+        </tr>
+        <tr>
+            <td>unlock_phone (optional)</td>
+            <td>integer</td>
+            <td>
+                Whether to unlock phone numbers or not for the provided linkedin
+                username, send 1 for yes, 0 for no. Default is 0 (no)
+            </td>
+        </tr>
+        <tr>
+            <td>list_id (optional)</td>
+            <td>integer</td>
+            <td>
+                The list id to enrich email address. If not provided, default
+                list will be used by the backend.
+            </td>
+        </tr>
+    </tbody>
+</table>
+
+<p>
+    <strong>List id</strong> can be extracted from
+    <a href="#list-apis-email-verifier">lists</a> api.
+</p>
+
+<h3>Sample Request</h3>
+
+<pre><code class="language-bash">curl -X POST "https://api.appconnector.pro/enrichment/linkedin/" \
+    -H "x-api-key: YOUR_API_KEY" \
+    -H "Content-Type: application/json" \
+    -d '{
+            "url": "https://www.linkedin.com/in/sample",
+            "unlock_emails": 1,
+            "unlock_phone": 1,
+            "list_id": 1
+        }'</code></pre>
+
+<h3>Sample Response:</h3>
+
+<pre><code class="language-json">{
+    "success": true,
+    "status": 200,
+    "data": {
+        "id": 12345,
+        "being_unlocked": false,
+        "headline": "sample headline",
+        "personal_email": "sample@sample.com",
+        "work_email": "sample@sample.com",
+        "emails": [
+            {
+                "address": "sample@sample.com",
+                "type": "current_professional"
+            },
+            {
+                "address": "sample@sample.com",
+                "type": "personal"
+            }
+        ],
+        "phone_numbers": [
+            "+1234567890",
+            "+1234567890"
+        ],
+        "job_company_name": "sample",
+        "unlock_details": {
+            "id": 12345,
+            "emails_unlocked": true,
+            "phone_numbers_unlocked": true,
+            "emails": [
+                "userAddedEmails@email.com"
+            ],
+            "phone_numbers": [
+                "userAddedPhoneNumbers"
+            ]
+        },
+        "job_company": {
+            "id": 76132,
+            "unlocked": true,
+            "name": "sample",
+            "website": "sample.com",
+            "size": "501-1000",
+            "founded": 1990,
+            "industry": "oil &amp; energy",
+            "linkedin_url": "linkedin.com/company/sample",
+            "linkedin_id": 76132,
+            "facebook_url": "facebook.com/sample",
+            "twitter_url": "twitter.com/sample",
+            "location_name": "rome, lazio, italy",
+            "location_locality": "rome",
+            "location_metro": "sao luis",
+            "location_region": "lazio",
+            "location_latitude": 9.19,
+            "location_longitude": 7.23,
+            "location_street_address": "sample",
+            "location_address_line_2": "sample",
+            "location_postal_code": "123456",
+            "location_country": "italy",
+            "location_continent": "europe"
+        },
+        "full_name": "sample sample sample",
+        "first_name": "sample",
+        "middle_name": "sample",
+        "last_name": "sample",
+        "gender": "male",
+        "profile_pic_url": "linkedin.com/sample",
+        "birth_year": "1999",
+        "birth_month": "5",
+        "birth_day": "1",
+        "location": "sample location",
+        "linkedin_username": "sample",
+        "linkedin_id": 274987467,
+        "linkedin_connections": 15,
+        "facebook_username": "sample",
+        "facebook_id": "123456",
+        "twitter_username": "sample",
+        "github_username": "sample",
+        "industry": "oil &amp; energy",
+        "job_title": "consultor",
+        "job_title_role": "sample",
+        "job_company_location": "sample",
+        "job_company_website": "sample.com",
+        "job_title_sub_role": "sample",
+        "job_title_levels": "sample",
+        "job_last_updated": "2020-01-01",
+        "job_start_date": "2020-01-01",
+        "job_summary": "sample",
+        "location_name": "sao luis, maranhao, brazil",
+        "location_locality": "sao luis",
+        "location_metro": "sample",
+        "location_region": "maranhao",
+        "location_country": "brazil",
+        "location_continent": "south america",
+        "location_street_address": "sample",
+        "location_address_line_2": "sample",
+        "location_postal_code": "sample",
+        "location_latitude": -2.51,
+        "location_longitude": -44.26,
+        "location_last_updated": "2020-01-01",
+        "inferred_salary": "sample",
+        "inferred_years_experience": 1,
+        "summary": "sample",
+        "skills": [
+            "sample",
+            "sample",
+            "sample"
+        ],
+        "location_names": [
+            "sao luis, maranhao, brazil"
+        ],
+        "regions": [
+            "maranhao, brazil"
+        ],
+        "countries": [
+            "brazil"
+        ],
+        "interests": [
+            "sample",
+            "sample",
+            "sample"
+        ],
+        "languages": [
+            {
+                "name": "portuguese",
+                "proficiency": "native"
+            },
+            {
+                "name": "english",
+                "proficiency": "professional"
+            }
+        ],
+        "experiences": [
+            {
+                "job_title": "consultor",
+                "company_name": "liquigas"
+            }
+        ]
+    }
+}</code></pre>
+
+<h1 id="list-apis">List APIs</h1>
+
+<p>
+    Each item retrieved from our APIs is stored in a list. Different features
+    maintain their own lists. Lists are like folders where your results are
+    saved. You can view all of your lists on
+    <a href="https://enrich.growthtoolkit.io/lists/" target="_blank">this</a>
+    page.
+</p>
+
+<h2 id="list-apis-email-verifier">Email Verifier</h2>
+
+<p>
+    The Email Verifier list API allows you to retrieve your Email Verifier
+    lists. You can use this API to get all of your Email Verifier lists.
+</p>
+
+<pre><code>GET /email-verifier/list/</code></pre>
+
+<table>
+    <tr>
+        <th>Rate Limit</th>
+        <td>1 req/ sec</td>
+    </tr>
+    <tr>
+        <th>Scope</th>
+        <td>List</td>
+    </tr>
+    <tr>
+        <th>
+            <a href="#getting-started-asynchronous-api-responses">Is Async</a>
+        </th>
+        <td>No</td>
+    </tr>
+</table>
+
+<h3>Request Query Parameters:</h3>
+
+<table>
+    <thead>
+        <tr>
+            <th>Parameter</th>
+            <th>Type</th>
+            <th>Description</th>
+        </tr>
+    </thead>
+    <tbody>
+        <tr>
+            <td>page</td>
+            <td>integer</td>
+            <td>The page number to retrieve. Default is 1.</td>
+        </tr>
+        <tr>
+            <td>page_size</td>
+            <td>integer</td>
+            <td>The number of items per page. Default is 10.</td>
+        </tr>
+        <tr>
+            <td>q</td>
+            <td>string</td>
+            <td>Search query to filter lists.</td>
+        </tr>
+        <tr>
+            <td>detailed</td>
+            <td>boolean</td>
+            <td>Show detailed data, 1 for yes, 0 for no.</td>
+        </tr>
+    </tbody>
+</table>
+
+<h3>Sample Request</h3>
+
+<pre><code class="language-bash">curl -X GET "https://api.appconnector.pro/email-verifier/list/?page=1&amp;page_size=10&amp;q=Default&amp;detailed=1" \
+    -H "x-api-key: YOUR_API_KEY"</code></pre>
+
+<h3>Sample Response:</h3>
+
+<pre><code class="language-json">{
+    "success": true,
+    "status": 200,
+    "data": [
+        {
+            "id": 1,
+            "name": "Default",
+            "created_by": "john@example.com",
+            "count": 0,
+            "created_at": "2024-10-24T11:33:25.249383+05:30",
+            "last_item_added_at": "2025-09-09T15:14:44.186171+05:30"
+        }
+    ],
+    "has_next": false,
+    "total_pages": 0,
+    "total_count": 1,
+    "page_size": 10,
+    "page": 1
+}</code></pre>
+
+<h2 id="list-apis-email-finder">Email Finder</h2>
+
+<p>
+    The Email Finder list API allows you to retrieve your Email Finder lists.
+    You can use this API to get all of your Email Finder lists.
+</p>
+
+<pre><code>GET /email-finder/list/</code></pre>
+
+<table>
+    <tr>
+        <th>Rate Limit</th>
+        <td>1 req/ sec</td>
+    </tr>
+    <tr>
+        <th>Scope</th>
+        <td>List</td>
+    </tr>
+    <tr>
+        <th>
+            <a href="#getting-started-asynchronous-api-responses">Is Async</a>
+        </th>
+        <td>No</td>
+    </tr>
+</table>
+
+<h3>Request Query Parameters:</h3>
+
+<table>
+    <thead>
+        <tr>
+            <th>Parameter</th>
+            <th>Type</th>
+            <th>Description</th>
+        </tr>
+    </thead>
+    <tbody>
+        <tr>
+            <td>page</td>
+            <td>integer</td>
+            <td>The page number to retrieve. Default is 1.</td>
+        </tr>
+        <tr>
+            <td>page_size</td>
+            <td>integer</td>
+            <td>The number of items per page. Default is 10.</td>
+        </tr>
+        <tr>
+            <td>q</td>
+            <td>string</td>
+            <td>Search query to filter lists.</td>
+        </tr>
+        <tr>
+            <td>detailed</td>
+            <td>boolean</td>
+            <td>Show detailed data, 1 for yes, 0 for no.</td>
+        </tr>
+    </tbody>
+</table>
+
+<h3>Sample Request</h3>
+
+<pre><code class="language-bash">curl -X GET "https://api.appconnector.pro/email-finder/list/?page=1&amp;page_size=10&amp;q=Default&amp;detailed=1" \
+    -H "x-api-key: YOUR_API_KEY"</code></pre>
+
+<h3>Sample Response:</h3>
+
+<pre><code class="language-json">{
+    "success": true,
+    "status": 200,
+    "data": [
+        {
+            "id": 1,
+            "name": "Default",
+            "created_by": "john@example.com",
+            "count": 0,
+            "created_at": "2024-10-24T11:33:25.249383+05:30",
+            "last_item_added_at": "2025-09-09T15:14:44.186171+05:30"
+        }
+    ],
+    "has_next": false,
+    "total_pages": 0,
+    "total_count": 1,
+    "page_size": 10,
+    "page": 1
+}</code></pre>
+
+<h2 id="list-apis-prospect">Prospect</h2>
+
+<p>
+    The Prospect list API allows you to retrieve your Prospect lists. You can
+    use this API to get all of your Prospect lists.
+</p>
+
+<pre><code>GET /lists/prospect/</code></pre>
+
+<table>
+    <tr>
+        <th>Rate Limit</th>
+        <td>1 req/ sec</td>
+    </tr>
+    <tr>
+        <th>Scope</th>
+        <td>List</td>
+    </tr>
+    <tr>
+        <th>
+            <a href="#getting-started-asynchronous-api-responses">Is Async</a>
+        </th>
+        <td>No</td>
+    </tr>
+</table>
+
+<h3>Request Query Parameters:</h3>
+
+<table>
+    <thead>
+        <tr>
+            <th>Parameter</th>
+            <th>Type</th>
+            <th>Description</th>
+        </tr>
+    </thead>
+    <tbody>
+        <tr>
+            <td>page</td>
+            <td>integer</td>
+            <td>The page number to retrieve. Default is 1.</td>
+        </tr>
+        <tr>
+            <td>page_size</td>
+            <td>integer</td>
+            <td>The number of items per page. Default is 10.</td>
+        </tr>
+        <tr>
+            <td>q</td>
+            <td>string</td>
+            <td>Search query to filter lists.</td>
+        </tr>
+        <tr>
+            <td>detailed</td>
+            <td>boolean</td>
+            <td>Show detailed data, 1 for yes, 0 for no.</td>
+        </tr>
+    </tbody>
+</table>
+
+<h3>Sample Request</h3>
+
+<pre><code class="language-bash">curl -X GET "https://api.appconnector.pro/lists/prospect/?page=1&amp;page_size=10&amp;q=Default&amp;detailed=1" \
+    -H "x-api-key: YOUR_API_KEY"</code></pre>
+
+<h3>Sample Response:</h3>
+
+<pre><code class="language-json">{
+    "success": true,
+    "status": 200,
+    "data": [
+        {
+            "id": 1,
+            "name": "Default",
+            "created_by": "john@example.com",
+            "count": 0,
+            "created_at": "2024-10-24T11:33:25.249383+05:30",
+            "last_item_added_at": "2025-09-09T15:14:44.186171+05:30"
+        }
+    ],
+    "has_next": false,
+    "total_pages": 0,
+    "total_count": 1,
+    "page_size": 10,
+    "page": 1
+}</code></pre>
+
+<h2 id="list-apis-linkedin-extension">LinkedIn Extension</h2>
+
+<p>
+    The LinkedIn Extension list API allows you to retrieve your LinkedIn
+    Extension lists. You can use this API to get all of your LinkedIn Extension
+    lists.
+</p>
+
+<pre><code>GET /scraper/list/ln/</code></pre>
+
+<table>
+    <tr>
+        <th>Rate Limit</th>
+        <td>1 req/ sec</td>
+    </tr>
+    <tr>
+        <th>Scope</th>
+        <td>List</td>
+    </tr>
+    <tr>
+        <th>
+            <a href="#getting-started-asynchronous-api-responses">Is Async</a>
+        </th>
+        <td>No</td>
+    </tr>
+</table>
+
+<h3>Request Query Parameters:</h3>
+
+<table>
+    <thead>
+        <tr>
+            <th>Parameter</th>
+            <th>Type</th>
+            <th>Description</th>
+        </tr>
+    </thead>
+    <tbody>
+        <tr>
+            <td>page</td>
+            <td>integer</td>
+            <td>The page number to retrieve. Default is 1.</td>
+        </tr>
+        <tr>
+            <td>page_size</td>
+            <td>integer</td>
+            <td>The number of items per page. Default is 10.</td>
+        </tr>
+        <tr>
+            <td>q</td>
+            <td>string</td>
+            <td>Search query to filter lists.</td>
+        </tr>
+        <tr>
+            <td>detailed</td>
+            <td>boolean</td>
+            <td>Show detailed data, 1 for yes, 0 for no.</td>
+        </tr>
+    </tbody>
+</table>
+
+<h3>Sample Request</h3>
+
+<pre><code class="language-bash">curl -X GET "https://api.appconnector.pro/scraper/list/ln/?page=1&amp;page_size=10&amp;q=Default&amp;detailed=1" \
+    -H "x-api-key: YOUR_API_KEY"</code></pre>
+
+<h3>Sample Response:</h3>
+
+<pre><code class="language-json">{
+    "success": true,
+    "status": 200,
+    "data": [
+        {
+            "id": 1,
+            "name": "Default",
+            "created_by": "john@example.com",
+            "count": 0,
+            "created_at": "2024-10-24T11:33:25.249383+05:30",
+            "last_item_added_at": "2025-09-09T15:14:44.186171+05:30"
+        }
+    ],
+    "has_next": false,
+    "total_pages": 0,
+    "total_count": 1,
+    "page_size": 10,
+    "page": 1
+}</code></pre>
+
+<h2 id="list-apis-sales-navigator">Sales Navigator</h2>
+
+<p>
+    The Sales Navigator list API allows you to retrieve your Sales Navigator
+    lists. You can use this API to get all of your Sales Navigator lists.
+</p>
+
+<pre><code>GET /scraper/list/sn/</code></pre>
+
+<table>
+    <tr>
+        <th>Rate Limit</th>
+        <td>1 req/ sec</td>
+    </tr>
+    <tr>
+        <th>Scope</th>
+        <td>List</td>
+    </tr>
+    <tr>
+        <th>
+            <a href="#getting-started-asynchronous-api-responses">Is Async</a>
+        </th>
+        <td>No</td>
+    </tr>
+</table>
+
+<h3>Request Query Parameters:</h3>
+
+<table>
+    <thead>
+        <tr>
+            <th>Parameter</th>
+            <th>Type</th>
+            <th>Description</th>
+        </tr>
+    </thead>
+    <tbody>
+        <tr>
+            <td>page</td>
+            <td>integer</td>
+            <td>The page number to retrieve. Default is 1.</td>
+        </tr>
+        <tr>
+            <td>page_size</td>
+            <td>integer</td>
+            <td>The number of items per page. Default is 10.</td>
+        </tr>
+        <tr>
+            <td>q</td>
+            <td>string</td>
+            <td>Search query to filter lists.</td>
+        </tr>
+        <tr>
+            <td>detailed</td>
+            <td>boolean</td>
+            <td>Show detailed data, 1 for yes, 0 for no.</td>
+        </tr>
+    </tbody>
+</table>
+
+<h3>Sample Request</h3>
+
+<pre><code class="language-bash">curl -X GET "https://api.appconnector.pro/scraper/list/sn/?page=1&amp;page_size=10&amp;q=Default&amp;detailed=1" \
+    -H "x-api-key: YOUR_API_KEY"</code></pre>
+
+<h3>Sample Response:</h3>
+
+<pre><code class="language-json">{
+    "success": true,
+    "status": 200,
+    "data": [
+        {
+            "id": 1,
+            "name": "Default",
+            "created_by": "john@example.com",
+            "count": 0,
+            "created_at": "2024-10-24T11:33:25.249383+05:30",
+            "last_item_added_at": "2025-09-09T15:14:44.186171+05:30"
+        }
+    ],
+    "has_next": false,
+    "total_pages": 0,
+    "total_count": 1,
+    "page_size": 10,
+    "page": 1
+}</code></pre>
+
+<h1 id="export-apis">Export APIs</h1>
+
+<p>
+    These APIs are used to get your unlocked/enriched data from your lists. The
+    data is provided in a paginated fashion, and not in a single chunk.
+</p>
+
+<h3>Request Parameters: (All the export APIs have these common parameters)</h3>
+
+<table>
+    <thead>
+        <tr>
+            <th>Parameter</th>
+            <th>Parameter Type</th>
+            <th>Data Type</th>
+            <th>Description</th>
+        </tr>
+    </thead>
+    <tbody>
+        <tr>
+            <td>page</td>
+            <td>query</td>
+            <td>integer</td>
+            <td>The page number to fetch. Starts from 1.</td>
+        </tr>
+        <tr>
+            <td>id</td>
+            <td>path</td>
+            <td>string</td>
+            <td>The ID of the list to export.</td>
+        </tr>
+    </tbody>
+</table>
+
+<table>
+    <tr>
+        <th>Rate Limit</th>
+        <td>10 req/ 10 sec</td>
+    </tr>
+    <tr>
+        <th>Scope</th>
+        <td>Export</td>
+    </tr>
+    <tr>
+        <th>
+            <a href="#getting-started-asynchronous-api-responses">Is Async</a>
+        </th>
+        <td>No</td>
+    </tr>
+</table>
+
+<p>
+    If any of the API asks for <strong>page_size</strong>, provide the value as
+    50 (maximum allowed). Call the API iteratively with incrementing page number
+    until you get <strong>has_next</strong> as <strong>false</strong> in the
+    response.
+</p>
+
+<h2 id="export-apis-email-verifier">Email Verifier</h2>
+
+<p>
+    This API allows you to retrieve your verified emails from your specified
+    email verifier list.
+</p>
+
+<pre><code>GET /email-verifier/list/{list_id}/export/</code></pre>
+
+<table>
+    <tr>
+        <th>Rate Limit</th>
+        <td>10 req/ 10 sec</td>
+    </tr>
+    <tr>
+        <th>Scope</th>
+        <td>Export</td>
+    </tr>
+    <tr>
+        <th>
+            <a href="#getting-started-asynchronous-api-responses">Is Async</a>
+        </th>
+        <td>No</td>
+    </tr>
+</table>
+
+<h3>Request Parameters:</h3>
+
+<table>
+    <thead>
+        <tr>
+            <th>Parameter</th>
+            <th>Parameter Type</th>
+            <th>Data Type</th>
+            <th>Description</th>
+        </tr>
+    </thead>
+    <tbody>
+        <tr>
+            <td>page</td>
+            <td>query</td>
+            <td>integer</td>
+            <td>The page number to fetch. Starts from 1.</td>
+        </tr>
+        <tr>
+            <td>list_id</td>
+            <td>path</td>
+            <td>string</td>
+            <td>ID of the Email Verifier list to export.</td>
+        </tr>
+        <tr>
+            <td>type_ (optional)</td>
+            <td>query</td>
+            <td>string</td>
+            <td>
+                The type of email to filter by. Can be 'valid', 'invalid', or
+                'all'. Default is 'all'.
+            </td>
+        </tr>
+    </tbody>
+</table>
+
+<h3>Sample Request</h3>
+
+<pre><code class="language-bash">curl -X GET "https://api.appconnector.pro/email-verifier/list/1/export/?page=1&amp;type_=valid" \
+    -H "x-api-key: YOUR_API_KEY"</code></pre>
+
+<h3>Sample Response:</h3>
+
+<pre><code class="language-json">{
+    "success": true,
+    "status": 200,
+    "data": [
+        {
+            "id": 1,
+            "email": "john@email.com",
+            "is_valid": true,
+            "mx_domain": "alt4.gmail-smtp-in.l.google.com",
+            "created_at": "2025-07-28T14:41:37.072672+05:30",
+            "updated_at": "2025-09-08T16:30:15.235955+05:30"
+        }
+    ],
+    "has_next": false,
+    "total_pages": 0,
+    "total_count": 1,
+    "page_size": 50,
+    "page": 1
+}</code></pre>
+
+<h2 id="export-apis-email-finder">Email Finder</h2>
+
+<p>
+    This API allows you to retrieve your found emails from your specified email
+    finder list.
+</p>
+
+<pre><code>GET /email-finder/list/{list_id}/export/</code></pre>
+
+<table>
+    <tr>
+        <th>Rate Limit</th>
+        <td>10 req/ 10 sec</td>
+    </tr>
+    <tr>
+        <th>Scope</th>
+        <td>Export</td>
+    </tr>
+    <tr>
+        <th>
+            <a href="#getting-started-asynchronous-api-responses">Is Async</a>
+        </th>
+        <td>No</td>
+    </tr>
+</table>
+
+<h3>Request Parameters:</h3>
+
+<table>
+    <thead>
+        <tr>
+            <th>Parameter</th>
+            <th>Parameter Type</th>
+            <th>Data Type</th>
+            <th>Description</th>
+        </tr>
+    </thead>
+    <tbody>
+        <tr>
+            <td>page</td>
+            <td>query</td>
+            <td>integer</td>
+            <td>The page number to fetch. Starts from 1.</td>
+        </tr>
+        <tr>
+            <td>list_id</td>
+            <td>path</td>
+            <td>string</td>
+            <td>The ID of the list to export.</td>
+        </tr>
+    </tbody>
+</table>
+
+<h3>Sample Request</h3>
+
+<pre><code class="language-bash">curl -X GET "https://api.appconnector.pro/email-finder/list/1/export/?page=1" \
+    -H "x-api-key: YOUR_API_KEY"</code></pre>
+
+<h3>Sample Response:</h3>
+
+<pre><code class="language-json">{
+    "success": true,
+    "status": 200,
+    "data": [
+        {
+            "id": 4,
+            "first_name": "john",
+            "last_name": "doe",
+            "domain": "sample-domain.com",
+            "email": "john@email.com",
+            "created_at": "2021-06-12T00:16:15.476763+05:30"
+        }
+    ],
+    "has_next": false,
+    "total_pages": 0,
+    "total_count": 1,
+    "page_size": 50,
+    "page": 1
+}</code></pre>
+
+<h2 id="export-apis-prospect">Prospect</h2>
+
+<p>
+    This API allows you to retrieve unlocked people prospecting data from your
+    specified people list.
+</p>
+
+<pre><code>GET /lists/prospect/export/{list_id}/</code></pre>
+
+<table>
+    <tr>
+        <th>Rate Limit</th>
+        <td>10 req/ 10 sec</td>
+    </tr>
+    <tr>
+        <th>Scope</th>
+        <td>Export</td>
+    </tr>
+    <tr>
+        <th>
+            <a href="#getting-started-asynchronous-api-responses">Is Async</a>
+        </th>
+        <td>No</td>
+    </tr>
+</table>
+
+<h3>Request Parameters:</h3>
+
+<table>
+    <thead>
+        <tr>
+            <th>Parameter</th>
+            <th>Parameter Type</th>
+            <th>Data Type</th>
+            <th>Description</th>
+        </tr>
+    </thead>
+    <tbody>
+        <tr>
+            <td>page</td>
+            <td>query</td>
+            <td>integer</td>
+            <td>The page number to fetch. Starts from 1.</td>
+        </tr>
+        <tr>
+            <td>list_id</td>
+            <td>path</td>
+            <td>string</td>
+            <td>The ID of the prospect list to export.</td>
+        </tr>
+    </tbody>
+</table>
+
+<h3>Sample Request</h3>
+
+<pre><code class="language-bash">curl -X GET "https://api.appconnector.pro/lists/prospect/export/1/?page=1" \
+    -H "x-api-key: YOUR_API_KEY"</code></pre>
+
+<h3>Sample Response:</h3>
+
+<pre><code class="language-json">{
+    "success": true,
+    "status": 200,
+    "data": [
+        {
+            "id": 12345,
+            "being_unlocked": false,
+            "headline": "sample headline",
+            "personal_email": "sample@sample.com",
+            "work_email": "sample@sample.com",
+            "emails": [
+                {
+                    "address": "sample@sample.com",
+                    "type": "current_professional"
+                },
+                {
+                    "address": "sample@sample.com",
+                    "type": "personal"
+                }
+            ],
+            "phone_numbers": [
+                "+1234567890",
+                "+1234567890"
+            ],
+            "job_company_name": "sample",
+            "unlock_details": {
+                "id": 12345,
+                "emails_unlocked": true,
+                "phone_numbers_unlocked": true,
+                "emails": [
+                    "userAddedEmails@email.com"
+                ],
+                "phone_numbers": [
+                    "userAddedPhoneNumbers"
+                ]
+            },
+            "job_company": {
+                "id": 76132,
+                "unlocked": true,
+                "name": "sample",
+                "website": "sample.com",
+                "size": "501-1000",
+                "founded": 1990,
+                "industry": "oil &amp; energy",
+                "linkedin_url": "linkedin.com/company/sample",
+                "linkedin_id": 76132,
+                "facebook_url": "facebook.com/sample",
+                "twitter_url": "twitter.com/sample",
+                "location_name": "rome, lazio, italy",
+                "location_locality": "rome",
+                "location_metro": "sao luis",
+                "location_region": "lazio",
+                "location_latitude": 9.19,
+                "location_longitude": 7.23,
+                "location_street_address": "sample",
+                "location_address_line_2": "sample",
+                "location_postal_code": "123456",
+                "location_country": "italy",
+                "location_continent": "europe"
+            },
+            "full_name": "sample sample sample",
+            "first_name": "sample",
+            "middle_name": "sample",
+            "last_name": "sample",
+            "gender": "male",
+            "profile_pic_url": "linkedin.com/sample",
+            "birth_year": "1999",
+            "birth_month": "5",
+            "birth_day": "1",
+            "location": "sample location",
+            "linkedin_username": "sample",
+            "linkedin_id": 274987467,
+            "linkedin_connections": 15,
+            "facebook_username": "sample",
+            "facebook_id": "123456",
+            "twitter_username": "sample",
+            "github_username": "sample",
+            "industry": "oil &amp; energy",
+            "job_title": "consultor",
+            "job_title_role": "sample",
+            "job_company_location": "sample",
+            "job_company_website": "sample.com",
+            "job_title_sub_role": "sample",
+            "job_title_levels": "sample",
+            "job_last_updated": "2020-01-01",
+            "job_start_date": "2020-01-01",
+            "job_summary": "sample",
+            "location_name": "sao luis, maranhao, brazil",
+            "location_locality": "sao luis",
+            "location_metro": "sample",
+            "location_region": "maranhao",
+            "location_country": "brazil",
+            "location_continent": "south america",
+            "location_street_address": "sample",
+            "location_address_line_2": "sample",
+            "location_postal_code": "sample",
+            "location_latitude": -2.51,
+            "location_longitude": -44.26,
+            "location_last_updated": "2020-01-01",
+            "inferred_salary": "sample",
+            "inferred_years_experience": 1,
+            "summary": "sample",
+            "skills": [
+                "sample",
+                "sample",
+                "sample"
+            ],
+            "location_names": [
+                "sao luis, maranhao, brazil"
+            ],
+            "regions": [
+                "maranhao, brazil"
+            ],
+            "countries": [
+                "brazil"
+            ],
+            "interests": [
+                "sample",
+                "sample",
+                "sample"
+            ],
+            "languages": [
+                {
+                    "name": "portuguese",
+                    "proficiency": "native"
+                },
+                {
+                    "name": "english",
+                    "proficiency": "professional"
+                }
+            ],
+            "experiences": [
+                {
+                    "job_title": "consultor",
+                    "company_name": "liquigas"
+                }
+            ]
+        }
+    ]
+}</code></pre>
+
+<h2 id="export-apis-linkedin-extension">LinkedIn Extension</h2>
+
+<p>
+    This API allows you to retrieve the LinkedIn profiles data which you've
+    scraped using the extension, from your specified LinkedIn list.
+</p>
+
+<table>
+    <tr>
+        <th>Rate Limit</th>
+        <td>10 req/ 10 sec</td>
+    </tr>
+    <tr>
+        <th>Scope</th>
+        <td>Export</td>
+    </tr>
+    <tr>
+        <th>
+            <a href="#getting-started-asynchronous-api-responses">Is Async</a>
+        </th>
+        <td>No</td>
+    </tr>
+</table>
+
+<pre><code>GET /scraper/ln/{list_id}/export/</code></pre>
+
+<h3>Request Parameters:</h3>
+
+<table>
+    <thead>
+        <tr>
+            <th>Parameter</th>
+            <th>Parameter Type</th>
+            <th>Data Type</th>
+            <th>Description</th>
+        </tr>
+    </thead>
+    <tbody>
+        <tr>
+            <td>page</td>
+            <td>query</td>
+            <td>integer</td>
+            <td>The page number to fetch. Starts from 1.</td>
+        </tr>
+        <tr>
+            <td>list_id</td>
+            <td>path</td>
+            <td>string</td>
+            <td>The ID of the LinkedIn Extension list to export.</td>
+        </tr>
+        <tr>
+            <td>type (optional)</td>
+            <td>query</td>
+            <td>string</td>
+            <td>
+                Filter by sub-list type: 'search' (people search) or 'group'
+                (group members). If not provided, exports all types.
+            </td>
+        </tr>
+    </tbody>
+</table>
+
+<h3>Sample Request</h3>
+
+<pre><code class="language-bash">curl -X GET "https://api.appconnector.pro/scraper/ln/1/export/?page=1&amp;type=search" \
+    -H "x-api-key: YOUR_API_KEY"</code></pre>
+
+<h3>Sample Response:</h3>
+
+<pre><code class="language-json">{
+    "success": true,
+    "status": 200,
+    "data": [
+        {
+            "id": 53,
+            "first_name": "John",
+            "last_name": "Doe",
+            "username": "johndoe123",
+            "location": "New York, USA",
+            "job_summary": "Sales Executive",
+            "profile_pic_url": "https://media.licdn.com/dms/image/v2/D4D03uU3Ow/profile-displayphoto-shrink_200_200/B4DZa_gY07HAAc-/0/1746960976?e=1",
+            "connection_degree": "3rd",
+            "type": "search",
+            "created_at": "2021-06-11T11:56:47.353647+05:30"
+        }
+    ],
+    "has_next": false,
+    "total_pages": 0,
+    "total_count": 1,
+    "page_size": 50,
+    "page": 1
+}</code></pre>
+
+<h2 id="export-apis-sales-navigator">Sales Navigator</h2>
+
+<p>
+    This API allows you to retrieve the Sales Navigator profiles data which
+    you've scraped using the extension, from your specified Sales Navigator
+    list.
+</p>
+
+<table>
+    <tr>
+        <th>Rate Limit</th>
+        <td>10 req/ 10 sec</td>
+    </tr>
+    <tr>
+        <th>Scope</th>
+        <td>Export</td>
+    </tr>
+    <tr>
+        <th>
+            <a href="#getting-started-asynchronous-api-responses">Is Async</a>
+        </th>
+        <td>No</td>
+    </tr>
+</table>
+
+<pre><code>GET /scraper/sn/{list_id}/export/</code></pre>
+
+<h3>Request Parameters:</h3>
+
+<table>
+    <thead>
+        <tr>
+            <th>Parameter</th>
+            <th>Parameter Type</th>
+            <th>Data Type</th>
+            <th>Description</th>
+        </tr>
+    </thead>
+    <tbody>
+        <tr>
+            <td>page</td>
+            <td>query</td>
+            <td>integer</td>
+            <td>The page number to fetch. Starts from 1.</td>
+        </tr>
+        <tr>
+            <td>list_id</td>
+            <td>path</td>
+            <td>string</td>
+            <td>The ID of the Sales Navigator list to export.</td>
+        </tr>
+    </tbody>
+</table>
+
+<h3>Sample Request</h3>
+
+<pre><code class="language-bash">curl -X GET "https://api.appconnector.pro/scraper/sn/1/export/?page=1" \
+    -H "x-api-key: YOUR_API_KEY"</code></pre>
+
+<h3>Sample Response:</h3>
+
+<pre><code class="language-json">{
+    "success": true,
+    "status": 200,
+    "data": [
+        {
+            "id": 25,
+            "created_at": "2021-06-11T13:11:43.704972+05:30",
+            "type": "search",
+            "linkedin_id": "5044886",
+            "first_name": "John",
+            "last_name": "Doe",
+            "location": "San Jose, California, United States",
+            "user_url": "https://www.linkedin.com/sales/people/ACwAAAMBCo4I6btDMxodsweP2sGqKr81TLI,NAME_SEARCH,UGp0",
+            "summary": "sample summary",
+            "premium": false,
+            "profile_pic_url": "https://media.licdn.com/dms/image/v2/C56023QHo7eOSWf-3uA/profile-displayphoto-shrink_",
+            "connection_degree": "2nd",
+            "mutual_connections": "4",
+            "past_roles": [
+                {
+                    "endDate": "",
+                    "jobTitle": "",
+                    "companyId": "",
+                    "startDate": "",
+                    "companyName": ""
+                }
+            ],
+            "current_roles": [
+                {
+                    "company": "Sample Company",
+                    "industry": "Information Technology",
+                    "jobTitle": "Software Engineer",
+                    "companyId": "3132",
+                    "startDate": "01-9-2021",
+                    "roleTenure": "10months",
+                    "companyName": "Sample Company",
+                    "companyTenure": "10months,",
+                    "companyLocation": "Chicago, Illinois, United States",
+                    "companyDescription": "sample company description"
+                }
+            ]
+        }
+    ],
+    "has_next": false,
+    "total_pages": 0,
+    "total_count": 1,
+    "page_size": 50,
+    "page": 1
+}</code></pre>
+
+<h1 id="misc">Misc</h1>
+
+<p>
+    These are the APIs which do not fall under any standard scoped APIs. These
+    are usually used alongside other scoped APIs.
+</p>
+
+<h2 id="misc-task-status">Task Status</h2>
+
+<p>
+    This API is used to check the status of a background task by polling for
+    every 3 seconds. Upon completion, it may or may not return the result data
+    in response based on the task type.
+</p>
+
+<pre><code>GET /tasks/status/{task_id}/</code></pre>
+
+<table>
+    <tr>
+        <th>Rate Limit</th>
+        <td>1 req/ 2 sec</td>
+    </tr>
+    <tr>
+        <th>Scope</th>
+        <td>Misc</td>
+    </tr>
+    <tr>
+        <th>
+            <a href="#getting-started-asynchronous-api-responses">Is Async</a>
+        </th>
+        <td>No</td>
+    </tr>
+</table>
+
+<h3>Sample Request</h3>
+
+<pre><code class="language-bash">curl -X GET "https://api.appconnector.pro/tasks/status/12345/" \
+    -H "x-api-key: YOUR_API_KEY"</code></pre>
+
+<h3>Sample Response (Failed):</h3>
+
+<pre><code class="language-json">{
+    "success": true,
+    "status": 200,
+    "data": {
+        "status": "finished",
+        "result": null
+    }
+}</code></pre>
